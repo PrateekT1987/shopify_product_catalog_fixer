@@ -24,6 +24,11 @@ jobs:
           npm install
           npm install -D @shopify/eslint-plugin
 
+      # The app imports generated Prisma model types (ImageResult, TextFix, ...)
+      # from @prisma/client; tsc fails without generating the client first.
+      - name: Generate Prisma client
+        run: npx prisma generate
+
       - name: Create temporary tsconfig file for transpilation
         run: |
           echo '{
@@ -49,6 +54,8 @@ jobs:
           }' > tsconfig.js.json
 
       - name: Transpile to Javascript
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: npx tsc -p tsconfig.js.json
 
       - name: Remove Typescript files
@@ -74,7 +81,7 @@ jobs:
               { "blankLine": "always", "prev": "block-like", "next": "*" }
             ]}'
 
-      - name: Stage changes to files
+      - name: Prepare files for git
         run: |
           git config user.name GitHub
           git config user.email noreply@github.com

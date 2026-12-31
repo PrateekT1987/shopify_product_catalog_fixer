@@ -19,15 +19,24 @@ jobs:
       - name: Install dependencies using ${{ matrix.manager }}
         run: ${{ matrix.manager }} install
 
+      # The app imports generated Prisma model types (ImageResult, TextFix, ...)
+      # from @prisma/client, so the client MUST be generated before typechecking.
+      - name: Generate Prisma client
+        run: npx prisma generate
+
       - name: Run TypeScript type checking
         if: ${{ !startsWith(github.head_ref || github.ref_name, 'javascript') }}
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Run ESLint
         run: npm run lint
 
-      - name: Validate Prisma
-        run: npx prisma generate && npx prisma validate
+      # prisma validate resolves env("DATABASE_URL") even though it never
+      # connects; provide a placeholder so validation passes on CI.
+      - name: Validate Prisma schema
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: npx prisma validate
 
       - name: Build application
         run: npm run build
