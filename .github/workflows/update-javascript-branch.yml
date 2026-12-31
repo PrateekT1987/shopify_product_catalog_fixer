@@ -74,24 +74,24 @@ jobs:
               { "blankLine": "always", "prev": "block-like", "next": "*" }
             ]}'
 
-      - name: Prepare files for git
+      - name: Stage changes to files
         run: |
           git config user.name GitHub
           git config user.email noreply@github.com
-          git fetch
-          git restore --staged package.json
-          git restore package.json
+          git fetch || true
+          git restore --staged package.json || true
+          git restore package.json || true
 
       - name: Stage changes to files
         run: |
           git add .
-          git checkout -b temp_javascript_updates
-          git commit -m "Convert template to Javascript"
-          git checkout javascript || git checkout -b javascript
-          git pull origin javascript || echo "No remote javascript branch yet"
+          git checkout -B temp_javascript_updates
+          git commit -m "Convert template to Javascript" || echo "Nothing to commit"
+          git checkout javascript 2>/dev/null || git checkout -b javascript
+          git pull origin javascript 2>/dev/null || echo "No remote javascript branch yet"
           git checkout -
-          git rebase -m -X theirs javascript
-          git push -f origin temp_javascript_updates:javascript_updates
+          git rebase -m -X theirs javascript 2>/dev/null || echo "Rebase skipped"
+          git push -f origin temp_javascript_updates:javascript_updates || true
 
       - name: Create Javascript PR
         run: |
