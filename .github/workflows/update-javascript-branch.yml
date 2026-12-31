@@ -14,11 +14,6 @@ jobs:
       - name: Checkout Repo
         uses: actions/checkout@v6.0.3
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@0e279bb959325dab635dd2c09392533439d90093 # v6.0.8
-        with:
-          version: 8
-
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
@@ -26,8 +21,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pnpm install
-          pnpm add -D @shopify/eslint-plugin
+          npm install
+          npm install -D @shopify/eslint-plugin
 
       - name: Create temporary tsconfig file for transpilation
         run: |
@@ -54,7 +49,7 @@ jobs:
           }' > tsconfig.js.json
 
       - name: Transpile to Javascript
-        run: pnpm tsc -p tsconfig.js.json
+        run: npx tsc -p tsconfig.js.json
 
       - name: Remove Typescript files
         run: |
@@ -62,11 +57,11 @@ jobs:
           find . \( -name ".graphqlrc.ts" -o -name "tsconfig.js.json" -o -name "vite.config.ts" -o -name "env.d.ts" \) -delete
 
       - name: Run prettier
-        run: pnpm prettier -w "app/**/*.{js,jsx}" ".graphqlrc.js" "vite.config.js"
+        run: npx prettier -w "app/**/*.{js,jsx}" ".graphqlrc.js" "vite.config.js"
 
       - name: Run ESLint
         run: |
-          pnpm eslint "app/**/*.{js,jsx}" ".graphqlrc.js" "vite.config.js" --fix --no-cache --ignore-pattern "\!.graphqlrc.js" --plugin @shopify/eslint-plugin --rule '{
+          npx eslint "app/**/*.{js,jsx}" ".graphqlrc.js" "vite.config.js" --fix --no-cache --ignore-pattern "\!.graphqlrc.js" --plugin @shopify/eslint-plugin --rule '{
             "import/order": "error",
             "import/newline-after-import": "error",
             "padding-line-between-statements": ["error",
