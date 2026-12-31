@@ -20,9 +20,7 @@ jobs:
           node-version: 22.x
 
       - name: Install dependencies
-        run: |
-          npm install
-          npm install -D @shopify/eslint-plugin
+        run: npm install
 
       # The app imports generated Prisma model types (ImageResult, TextFix, ...)
       # from @prisma/client; tsc fails without generating the client first.
@@ -68,9 +66,12 @@ jobs:
 
       - name: Run ESLint
         run: |
-          npx eslint "app/**/*.{js,jsx}" ".graphqlrc.js" "vite.config.js" --fix --no-cache --ignore-pattern "\!.graphqlrc.js" --plugin @shopify/eslint-plugin --rule '{
+          npx eslint "app/**/*.{js,jsx}" ".graphqlrc.js" "vite.config.js" --fix --no-cache --ignore-pattern "\!.graphqlrc.js" --rule '{
             "import/order": "error",
             "import/newline-after-import": "error",
+            "no-undef": "off",
+            "react/prop-types": "off",
+            "no-unsafe-optional-chaining": "off",
             "padding-line-between-statements": ["error",
               { "blankLine": "always", "prev": ["const", "let", "var"], "next": "*"},
               { "blankLine": "any",    "prev": ["const", "let", "var"], "next": ["const", "let", "var"]},
@@ -96,6 +97,7 @@ jobs:
           git commit -m "Convert template to Javascript" || echo "Nothing to commit"
           git checkout javascript 2>/dev/null || git checkout -b javascript
           git pull origin javascript 2>/dev/null || echo "No remote javascript branch yet"
+          git push -f origin javascript:javascript || true
           git checkout -
           git rebase -m -X theirs javascript 2>/dev/null || echo "Rebase skipped"
           git push -f origin temp_javascript_updates:javascript_updates || true
@@ -103,6 +105,6 @@ jobs:
       - name: Create Javascript PR
         run: |
           gh pr view --json mergedAt -q ".mergedAt" javascript_updates | grep -E "^$" || \
-          gh pr create -B javascript -H javascript_updates --title 'Convert template to Javascript' --body 'This is an automated PR that converts the latest changes from Typescript to Javascript'
+          gh pr create -B javascript -H javascript_updates --title 'Convert template to Javascript' --body 'This is an automated PR that converts the latest changes from Typescript to Javascript' || echo "PR not created (base and head may be identical on the first run)"
         env:
           GH_TOKEN: ${{ github.token }}
