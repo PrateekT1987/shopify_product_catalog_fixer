@@ -16,9 +16,11 @@ node_modules
 # ignore .env.example — it is the documented template with no real values
 !.env.example
 
-package-lock.json
 yarn.lock
 pnpm-lock.yaml
+
+# Commit package-lock.json for reproducible CI installs
+!package-lock.json
 
 # python spike artifacts (generated fixtures, venvs, report output)
 .venv/
