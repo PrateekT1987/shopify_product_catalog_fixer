@@ -1,0 +1,13 @@
+{
+  "model_id": "openrouter/bytedance-seed/seedream-5-5",
+  "cost_usd_per_image": null,
+  "cost_note": "per-image price not exposed by the provider catalog at spike time",
+  "latency_note": "single timed probe, fired 2-way concurrent with the other model; wall-clock from job fire to completion notification, includes queue and delivery overhead",
+  "probe_latency_s": 41.2,
+  "images": {
+    "product-1": { "latency_s": 41.2 },
+    "product-2": { "latency_s": 41.2 },
+    "product-3": { "latency_s": 41.2 },
+    "product-4": { "latency_s": 41.2 }
+  }
+}

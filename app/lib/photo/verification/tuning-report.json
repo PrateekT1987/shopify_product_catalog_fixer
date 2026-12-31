@@ -1,0 +1,595 @@
+{
+  "version": "verify-2026.12-v1",
+  "generatedBy": "npm run tune:verify",
+  "fixtureCount": 20,
+  "goodPassed": 6,
+  "goodTotal": 6,
+  "damagedPassed": 0,
+  "damagedTotal": 14,
+  "damagedReview": 3,
+  "damagedFail": 11,
+  "thresholds": {
+    "cutout": {
+      "areaFracPassMin": 0.02,
+      "areaFracPassMax": 0.9,
+      "areaFracReviewMin": 0.01,
+      "areaFracReviewMax": 0.95,
+      "largestComponentFracPassMin": 0.5,
+      "largestComponentFracReviewMin": 0.35,
+      "borderTouchWarn": 0.5
+    },
+    "analysis": {
+      "maxSide": 384,
+      "maskMaxSide": 320,
+      "coreErodePx": 3,
+      "corePxMin": 100,
+      "changeDeltaE": 8,
+      "foregroundDeltaE": 10,
+      "borderRingPx": 2,
+      "minForegroundPx": 20
+    },
+    "aspect": {
+      "relDiffPassMax": 0.03,
+      "relDiffReviewMax": 0.15
+    },
+    "color": {
+      "meanDeltaEPassMax": 2,
+      "meanDeltaEReviewMax": 12
+    },
+    "detail": {
+      "changedFracPassMax": 0.005,
+      "changedFracReviewMax": 0.015
+    },
+    "framing": {
+      "edgeProductFracPassMax": 0.02,
+      "edgeProductFracReviewMax": 0.05
+    },
+    "geometry": {
+      "shapeAspectRelDiffPassMax": 0.06,
+      "shapeAspectRelDiffReviewMax": 0.2
+    },
+    "labelText": {
+      "similarityPassMin": 0.97,
+      "similarityReviewMin": 0.91
+    }
+  },
+  "bands": {
+    "aspect": {
+      "relDiffPassMax": 0.03,
+      "relDiffReviewMax": 0.15
+    },
+    "color": {
+      "meanDeltaEPassMax": 2,
+      "meanDeltaEReviewMax": 12
+    },
+    "detail": {
+      "changedFracPassMax": 0.005,
+      "changedFracReviewMax": 0.015
+    },
+    "framing": {
+      "edgeProductFracPassMax": 0.02,
+      "edgeProductFracReviewMax": 0.05
+    },
+    "geometry": {
+      "shapeAspectRelDiffPassMax": 0.06,
+      "shapeAspectRelDiffReviewMax": 0.2
+    },
+    "labelText": {
+      "similarityPassMin": 0.97,
+      "similarityReviewMin": 0.91
+    }
+  },
+  "fixtures": [
+    {
+      "id": "good-red-square",
+      "label": "good",
+      "severity": "none",
+      "verdict": "pass",
+      "reason": "Looks good: the product matches the original, is fully in frame, and its shape and colours are unchanged.",
+      "failedChecks": [],
+      "metrics": {
+        "cutoutAreaFrac": 0.250078125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 0.13730258866169712,
+        "colorMaxDeltaE": 3.1537075875261005,
+        "detailChangedFrac": 0,
+        "corePx": 34552,
+        "edgeProductFrac": 0,
+        "foregroundCount": 20841,
+        "shapeAspectRelDiff": 0.004533014026684961,
+        "renderedAspect": 0.8544303797468354,
+        "maskAspect": 0.8505747126436781,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "good-blue-portrait",
+      "label": "good",
+      "severity": "none",
+      "verdict": "pass",
+      "reason": "Looks good: the product matches the original, is fully in frame, and its shape and colours are unchanged.",
+      "failedChecks": [],
+      "metrics": {
+        "cutoutAreaFrac": 0.24971923828125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 0.07435665626484175,
+        "colorMaxDeltaE": 4.851248260320797,
+        "detailChangedFrac": 0,
+        "corePx": 27171,
+        "edgeProductFrac": 0,
+        "foregroundCount": 16990,
+        "shapeAspectRelDiff": 0.0022328224906119146,
+        "renderedAspect": 0.6766467065868264,
+        "maskAspect": 0.6781609195402298,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "good-green-landscape",
+      "label": "good",
+      "severity": "none",
+      "verdict": "pass",
+      "reason": "Looks good: the product matches the original, is fully in frame, and its shape and colours are unchanged.",
+      "failedChecks": [],
+      "metrics": {
+        "cutoutAreaFrac": 0.24776041666666668,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 0.12167767128566585,
+        "colorMaxDeltaE": 3.44318709312106,
+        "detailChangedFrac": 0,
+        "corePx": 25522,
+        "edgeProductFrac": 0,
+        "foregroundCount": 13817,
+        "shapeAspectRelDiff": 0.002793974732750233,
+        "renderedAspect": 1.1339285714285714,
+        "maskAspect": 1.1307692307692307,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "good-purple-tight",
+      "label": "good",
+      "severity": "none",
+      "verdict": "pass",
+      "reason": "Looks good: the product matches the original, is fully in frame, and its shape and colours are unchanged.",
+      "failedChecks": [],
+      "metrics": {
+        "cutoutAreaFrac": 0.250078125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 0.09597291648024377,
+        "colorMaxDeltaE": 4.670476340042841,
+        "detailChangedFrac": 0,
+        "corePx": 34552,
+        "edgeProductFrac": 0,
+        "foregroundCount": 25707,
+        "shapeAspectRelDiff": 0.007722007722007713,
+        "renderedAspect": 0.8571428571428571,
+        "maskAspect": 0.8505747126436781,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "good-orange-wide",
+      "label": "good",
+      "severity": "none",
+      "verdict": "pass",
+      "reason": "Looks good: the product matches the original, is fully in frame, and its shape and colours are unchanged.",
+      "failedChecks": [],
+      "metrics": {
+        "cutoutAreaFrac": 0.250078125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0.0014792899408283683,
+        "colorMeanDeltaE": 0,
+        "colorMaxDeltaE": 0,
+        "detailChangedFrac": 0,
+        "corePx": 16692,
+        "edgeProductFrac": 0,
+        "foregroundCount": 6822,
+        "shapeAspectRelDiff": 0.00995732574679944,
+        "renderedAspect": 0.8421052631578947,
+        "maskAspect": 0.8505747126436781,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "good-teal-portrait",
+      "label": "good",
+      "severity": "none",
+      "verdict": "pass",
+      "reason": "Looks good: the product matches the original, is fully in frame, and its shape and colours are unchanged.",
+      "failedChecks": [],
+      "metrics": {
+        "cutoutAreaFrac": 0.25157470703125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 0.15587170351423163,
+        "colorMaxDeltaE": 6.552423313292436,
+        "detailChangedFrac": 0,
+        "corePx": 27243,
+        "edgeProductFrac": 0,
+        "foregroundCount": 13141,
+        "shapeAspectRelDiff": 0.001183572020357467,
+        "renderedAspect": 0.6830985915492958,
+        "maskAspect": 0.6839080459770115,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "damaged-cropped-edge-mild",
+      "label": "cropped_edge",
+      "severity": "mild",
+      "verdict": "fail",
+      "reason": "The product is cut off at the edge of the frame (cropped): 10.4% of the image border shows product. The product no longer matches the original photo: its colour difference averages 71.51 (pass limit 2), which usually means recolouring, cropping or stretching. Product detail differs from the original: 99.4% of the product's pixels changed (pass limit 0.5%), which suggests an edited label, crop or stretch.",
+      "failedChecks": [
+        "framing:fail",
+        "geometry:review",
+        "color:fail",
+        "detail:fail"
+      ],
+      "metrics": {
+        "cutoutAreaFrac": 0.250078125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 71.5120561510782,
+        "colorMaxDeltaE": 84.30017104133556,
+        "detailChangedFrac": 0.9937196110210696,
+        "corePx": 34552,
+        "edgeProductFrac": 0.10405759162303665,
+        "foregroundCount": 19654,
+        "shapeAspectRelDiff": 0.0609382967873533,
+        "renderedAspect": 0.7987421383647799,
+        "maskAspect": 0.8505747126436781,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "damaged-cropped-edge-moderate",
+      "label": "cropped_edge",
+      "severity": "moderate",
+      "verdict": "fail",
+      "reason": "The product is cut off at the edge of the frame (cropped): 10.2% of the image border shows product. The product no longer matches the original photo: its colour difference averages 71.52 (pass limit 2), which usually means recolouring, cropping or stretching. Product detail differs from the original: 99.4% of the product's pixels changed (pass limit 0.5%), which suggests an edited label, crop or stretch.",
+      "failedChecks": [
+        "framing:fail",
+        "geometry:review",
+        "color:fail",
+        "detail:fail"
+      ],
+      "metrics": {
+        "cutoutAreaFrac": 0.250078125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 71.51558485352619,
+        "colorMaxDeltaE": 84.30017104133556,
+        "detailChangedFrac": 0.9937196110210696,
+        "corePx": 34552,
+        "edgeProductFrac": 0.10176701570680628,
+        "foregroundCount": 17876,
+        "shapeAspectRelDiff": 0.14227434982151965,
+        "renderedAspect": 0.7295597484276729,
+        "maskAspect": 0.8505747126436781,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "damaged-cropped-edge-severe",
+      "label": "cropped_edge",
+      "severity": "severe",
+      "verdict": "fail",
+      "reason": "The product is cut off at the edge of the frame (cropped): 10.2% of the image border shows product. The product looks stretched, squashed or clipped: its width-to-height ratio differs from the original by 23.4%. The product no longer matches the original photo: its colour difference averages 71.52 (pass limit 2), which usually means recolouring, cropping or stretching. Product detail differs from the original: 99.4% of the product's pixels changed (pass limit 0.5%), which suggests an edited label, crop or stretch.",
+      "failedChecks": [
+        "framing:fail",
+        "geometry:fail",
+        "color:fail",
+        "detail:fail"
+      ],
+      "metrics": {
+        "cutoutAreaFrac": 0.250078125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 71.51558485352619,
+        "colorMaxDeltaE": 84.30017104133556,
+        "detailChangedFrac": 0.9937196110210696,
+        "corePx": 34552,
+        "edgeProductFrac": 0.10209424083769633,
+        "foregroundCount": 15891,
+        "shapeAspectRelDiff": 0.23357851522408477,
+        "renderedAspect": 0.6518987341772152,
+        "maskAspect": 0.8505747126436781,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "damaged-cropped-edge-canvas-mild",
+      "label": "cropped_edge",
+      "severity": "mild",
+      "verdict": "review",
+      "reason": "The output shape 684×540 is slightly off the style's 4:3 aspect ratio (off by 5.0%).",
+      "failedChecks": [
+        "aspect:review"
+      ],
+      "metrics": {
+        "cutoutAreaFrac": 0.24776041666666668,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0.04999999999999999,
+        "colorMeanDeltaE": 0.12167767128566585,
+        "colorMaxDeltaE": 3.44318709312106,
+        "detailChangedFrac": 0,
+        "corePx": 25522,
+        "edgeProductFrac": 0,
+        "foregroundCount": 15468,
+        "shapeAspectRelDiff": 0.0032584462356371005,
+        "renderedAspect": 1.134453781512605,
+        "maskAspect": 1.1307692307692307,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "damaged-cropped-edge-canvas-severe",
+      "label": "cropped_edge",
+      "severity": "severe",
+      "verdict": "fail",
+      "reason": "The output shape 540×540 does not match the style's 4:3 aspect ratio (off by 25.0%), so the canvas was resized or cropped. The output image is not the size the style calls for, so the product could not be compared with the original. The output image is not the size the style calls for, so product detail could not be compared with the original.",
+      "failedChecks": [
+        "aspect:fail",
+        "color:fail",
+        "detail:fail"
+      ],
+      "metrics": {
+        "cutoutAreaFrac": 0.24776041666666668,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0.24999999999999994,
+        "colorMeanDeltaE": 0,
+        "colorMaxDeltaE": 0,
+        "detailChangedFrac": 0,
+        "corePx": 0,
+        "edgeProductFrac": 0,
+        "foregroundCount": 24871,
+        "shapeAspectRelDiff": 0.0036281179138321473,
+        "renderedAspect": 1.1266666666666667,
+        "maskAspect": 1.1307692307692307,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "damaged-changed-label-mild",
+      "label": "changed_label",
+      "severity": "mild",
+      "verdict": "review",
+      "reason": "Some product detail may differ from the original: 1.1% of the product's pixels changed (pass limit 0.5%). The label text may have changed: the original says “NORTH BOTTLE 750” but the output reads “NORTH BOTTLE 760”.",
+      "failedChecks": [
+        "detail:review",
+        "label_text:review"
+      ],
+      "metrics": {
+        "cutoutAreaFrac": 0.24971923828125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 0.7472642434097523,
+        "colorMaxDeltaE": 95.92758707438519,
+        "detailChangedFrac": 0.0107835559972029,
+        "corePx": 27171,
+        "edgeProductFrac": 0,
+        "foregroundCount": 17069,
+        "shapeAspectRelDiff": 0.0022328224906119146,
+        "renderedAspect": 0.6766467065868264,
+        "maskAspect": 0.6781609195402298,
+        "ocrSimilarity": 0.9375
+      }
+    },
+    {
+      "id": "damaged-changed-label-moderate",
+      "label": "changed_label",
+      "severity": "moderate",
+      "verdict": "fail",
+      "reason": "Product detail differs from the original: 2.0% of the product's pixels changed (pass limit 0.5%), which suggests an edited label, crop or stretch. The label text changed: the original says “NORTH BOTTLE 750” but the output says “NORTH BOTTLE 960”.",
+      "failedChecks": [
+        "detail:fail",
+        "label_text:fail"
+      ],
+      "metrics": {
+        "cutoutAreaFrac": 0.24971923828125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 1.3312964422399138,
+        "colorMaxDeltaE": 95.92758707438519,
+        "detailChangedFrac": 0.019984542342939164,
+        "corePx": 27171,
+        "edgeProductFrac": 0,
+        "foregroundCount": 16978,
+        "shapeAspectRelDiff": 0.0022328224906119146,
+        "renderedAspect": 0.6766467065868264,
+        "maskAspect": 0.6781609195402298,
+        "ocrSimilarity": 0.875
+      }
+    },
+    {
+      "id": "damaged-changed-label-severe",
+      "label": "changed_label",
+      "severity": "severe",
+      "verdict": "fail",
+      "reason": "Product detail differs from the original: 14.3% of the product's pixels changed (pass limit 0.5%), which suggests an edited label, crop or stretch. The label text changed: the original says “NORTH BOTTLE 750” but the output says “SALE 50”.",
+      "failedChecks": [
+        "color:review",
+        "detail:fail",
+        "label_text:fail"
+      ],
+      "metrics": {
+        "cutoutAreaFrac": 0.24971923828125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 10.879759191758863,
+        "colorMaxDeltaE": 99.61012302110362,
+        "detailChangedFrac": 0.14349858304810276,
+        "corePx": 27171,
+        "edgeProductFrac": 0,
+        "foregroundCount": 18192,
+        "shapeAspectRelDiff": 0.0022328224906119146,
+        "renderedAspect": 0.6766467065868264,
+        "maskAspect": 0.6781609195402298,
+        "ocrSimilarity": 0.3125
+      }
+    },
+    {
+      "id": "damaged-color-shift-mild",
+      "label": "color_shift",
+      "severity": "mild",
+      "verdict": "review",
+      "reason": "The product's colours look slightly shifted from the original photo (average colour difference 3.81, pass limit 2).",
+      "failedChecks": [
+        "color:review"
+      ],
+      "metrics": {
+        "cutoutAreaFrac": 0.250078125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 3.810501137237979,
+        "colorMaxDeltaE": 5.470772539593629,
+        "detailChangedFrac": 0,
+        "corePx": 34552,
+        "edgeProductFrac": 0,
+        "foregroundCount": 20849,
+        "shapeAspectRelDiff": 0.0017848036715960385,
+        "renderedAspect": 0.8490566037735849,
+        "maskAspect": 0.8505747126436781,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "damaged-color-shift-moderate",
+      "label": "color_shift",
+      "severity": "moderate",
+      "verdict": "fail",
+      "reason": "The product no longer matches the original photo: its colour difference averages 21.04 (pass limit 2), which usually means recolouring, cropping or stretching. Product detail differs from the original: 84.2% of the product's pixels changed (pass limit 0.5%), which suggests an edited label, crop or stretch.",
+      "failedChecks": [
+        "color:fail",
+        "detail:fail"
+      ],
+      "metrics": {
+        "cutoutAreaFrac": 0.250078125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 21.043612222787235,
+        "colorMaxDeltaE": 27.71179087597423,
+        "detailChangedFrac": 0.8416300069460523,
+        "corePx": 34552,
+        "edgeProductFrac": 0,
+        "foregroundCount": 20967,
+        "shapeAspectRelDiff": 0.0017848036715960385,
+        "renderedAspect": 0.8490566037735849,
+        "maskAspect": 0.8505747126436781,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "damaged-color-shift-severe",
+      "label": "color_shift",
+      "severity": "severe",
+      "verdict": "fail",
+      "reason": "The product no longer matches the original photo: its colour difference averages 27.22 (pass limit 2), which usually means recolouring, cropping or stretching. Product detail differs from the original: 85.0% of the product's pixels changed (pass limit 0.5%), which suggests an edited label, crop or stretch.",
+      "failedChecks": [
+        "color:fail",
+        "detail:fail"
+      ],
+      "metrics": {
+        "cutoutAreaFrac": 0.250078125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 27.219002965232665,
+        "colorMaxDeltaE": 46.27190637028051,
+        "detailChangedFrac": 0.8496469090067145,
+        "corePx": 34552,
+        "edgeProductFrac": 0,
+        "foregroundCount": 20939,
+        "shapeAspectRelDiff": 0.0017848036715960385,
+        "renderedAspect": 0.8490566037735849,
+        "maskAspect": 0.8505747126436781,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "damaged-stretched-product-mild",
+      "label": "stretched_product",
+      "severity": "mild",
+      "verdict": "fail",
+      "reason": "The product no longer matches the original photo: its colour difference averages 43.18 (pass limit 2), which usually means recolouring, cropping or stretching. Product detail differs from the original: 51.7% of the product's pixels changed (pass limit 0.5%), which suggests an edited label, crop or stretch.",
+      "failedChecks": [
+        "geometry:review",
+        "color:fail",
+        "detail:fail"
+      ],
+      "metrics": {
+        "cutoutAreaFrac": 0.250078125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 43.1842725302212,
+        "colorMaxDeltaE": 112.2381676529944,
+        "detailChangedFrac": 0.5173651308173188,
+        "corePx": 34552,
+        "edgeProductFrac": 0,
+        "foregroundCount": 22916,
+        "shapeAspectRelDiff": 0.12325701497676027,
+        "renderedAspect": 0.9554140127388535,
+        "maskAspect": 0.8505747126436781,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "damaged-stretched-product-moderate",
+      "label": "stretched_product",
+      "severity": "moderate",
+      "verdict": "fail",
+      "reason": "The product looks stretched, squashed or clipped: its width-to-height ratio differs from the original by 26.9%. The product no longer matches the original photo: its colour difference averages 64.92 (pass limit 2), which usually means recolouring, cropping or stretching. Product detail differs from the original: 72.3% of the product's pixels changed (pass limit 0.5%), which suggests an edited label, crop or stretch.",
+      "failedChecks": [
+        "geometry:fail",
+        "color:fail",
+        "detail:fail"
+      ],
+      "metrics": {
+        "cutoutAreaFrac": 0.250078125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 64.92141269070382,
+        "colorMaxDeltaE": 109.84161000046815,
+        "detailChangedFrac": 0.7225630933086362,
+        "corePx": 34552,
+        "edgeProductFrac": 0,
+        "foregroundCount": 20428,
+        "shapeAspectRelDiff": 0.268714757923391,
+        "renderedAspect": 1.079136690647482,
+        "maskAspect": 0.8505747126436781,
+        "ocrSimilarity": 1
+      }
+    },
+    {
+      "id": "damaged-stretched-product-severe",
+      "label": "stretched_product",
+      "severity": "severe",
+      "verdict": "fail",
+      "reason": "The product looks stretched, squashed or clipped: its width-to-height ratio differs from the original by 45.7%. The product no longer matches the original photo: its colour difference averages 64.29 (pass limit 2), which usually means recolouring, cropping or stretching. Product detail differs from the original: 79.7% of the product's pixels changed (pass limit 0.5%), which suggests an edited label, crop or stretch.",
+      "failedChecks": [
+        "geometry:fail",
+        "color:fail",
+        "detail:fail"
+      ],
+      "metrics": {
+        "cutoutAreaFrac": 0.250078125,
+        "cutoutLargestComponentFrac": 1,
+        "aspectRelDiff": 0,
+        "colorMeanDeltaE": 64.29392223574168,
+        "colorMaxDeltaE": 109.84161000046815,
+        "detailChangedFrac": 0.7974068071312804,
+        "corePx": 34552,
+        "edgeProductFrac": 0,
+        "foregroundCount": 17718,
+        "shapeAspectRelDiff": 0.45744918472191215,
+        "renderedAspect": 1.2396694214876034,
+        "maskAspect": 0.8505747126436781,
+        "ocrSimilarity": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+# This file stores configurations for your Shopify app.
+client_id = ""
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+# Every scope is listed with its reason in README.md ("Access scopes").
+# - read_products:  catalog scan (titles, descriptions, SEO, media alt text)
+# - write_products:  apply merchant-approved listing text updates (productSet)
+# - read_files:     read product media metadata (alt text) for quality scoring
+# - write_files:     update media alt text after merchant approval
+scopes = "read_products,write_products,read_files,write_files"
+
+[webhooks]
+api_version = "2026-10"
+
+  # Handled by: /app/routes/webhooks.app.uninstalled.tsx
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = ["app/uninstalled"]
+
+  # Handled by: /app/routes/webhooks.app.scopes_update.tsx
+  [[webhooks.subscriptions]]
+  topics = [ "app/scopes_update" ]
+  uri = "/webhooks/app/scopes_update"
+
+  # Billing: accept/decline/upgrade/downgrade/reinstall of app subscriptions.
+  # Handled by: /app/routes/webhooks.app.subscriptions.update.tsx
+  [[webhooks.subscriptions]]
+  topics = [ "app_subscriptions/update" ]
+  uri = "/webhooks/app/subscriptions/update"
+
+  # Catalog sync: keep imported products current between bulk imports.
+  # Handled by: /app/routes/webhooks.products.*.tsx
+  [[webhooks.subscriptions]]
+  topics = [ "products/create" ]
+  uri = "/webhooks/products/create"
+
+  [[webhooks.subscriptions]]
+  topics = [ "products/update" ]
+  uri = "/webhooks/products/update"
+
+  [[webhooks.subscriptions]]
+  topics = [ "products/delete" ]
+  uri = "/webhooks/products/delete"
+
+  # Mandatory compliance topics (public apps). Handlers must respond 200.
+  # See: https://shopify.dev/docs/apps/build/privacy-law-compliance
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/customers/data_request"
+  compliance_topics = ["customers/data_request"]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/customers/redact"
+  compliance_topics = ["customers/redact"]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/shop/redact"
+  compliance_topics = ["shop/redact"]

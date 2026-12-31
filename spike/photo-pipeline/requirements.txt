@@ -1,0 +1,6 @@
+onnxruntime
+opencv-python-headless
+pillow
+numpy
+rapidocr-onnxruntime
+pytest

@@ -1,0 +1,83 @@
+{
+  "task": "Embedded Shopify app: detect weak product listings, propose text-only improvements via AI, apply only merchant-approved changes, keep originals, never touch product pixels.",
+  "slices": [
+    {
+      "name": "Slice 1: Scaffold + Postgres + env hygiene",
+      "acceptance": "typecheck and lint exit 0; docker-compose brings up Postgres + MinIO; app boots with shopify app dev",
+      "files": [
+        { "path": "package.json", "purpose": "Template package.json + pg-boss, @aws-sdk/client-s3, @anthropic-ai/sdk, zod, vitest; worker/test scripts" },
+        { "path": ".env.example", "purpose": "Every env var documented, no real values" },
+        { "path": "docker-compose.yml", "purpose": "Local Postgres + MinIO for dev/test" },
+        { "path": "prisma/schema.prisma", "purpose": "postgresql provider; Session + ListingReview + ListingSuggestion + AuditEvent models" },
+        { "path": "app/db.server.ts", "purpose": "Prisma client singleton (from template)" },
+        { "path": "app/shopify.server.ts", "purpose": "Template shopifyApp setup pinned to ApiVersion.October26, scopes read_products,write_products" },
+        { "path": "README.md", "purpose": "Real setup/run/test commands and architecture notes" }
+      ]
+    },
+    {
+      "name": "Slice 2: Shop-scoped read path + scoring",
+      "acceptance": "Dashboard lists products with quality scores; scoring unit tests green; cross-shop access 404s (test)",
+      "files": [
+        { "path": "app/lib/types.ts", "purpose": "ListingInput, QualityIssue, SuggestionSet domain types" },
+        { "path": "app/lib/scoring.ts", "purpose": "Pure rule-based listing quality scorer (title/description/SEO/alt-text rules)" },
+        { "path": "app/lib/shop-client.ts", "purpose": "The single shop-scoped GraphQL admin wrapper; refuses unscoped calls" },
+        { "path": "app/lib/graphql/queries.ts", "purpose": "products query: title, description, SEO, media alt text (paginated)" },
+        { "path": "app/routes/app._index.tsx", "purpose": "Dashboard replacing template demo: counts, scores, scan button (s-* web components)" },
+        { "path": "tests/scoring.test.ts", "purpose": "Scorer thresholds and issue detection" }
+      ]
+    },
+    {
+      "name": "Slice 3: Queue + analyze worker + snapshots",
+      "acceptance": "Scan enqueues jobs; worker scores products and persists ListingReview + snapshot in storage; worker unit tests green",
+      "files": [
+        { "path": "app/jobs/queues.ts", "purpose": "pg-boss init, queue names, enqueue helpers carrying shop + product ids" },
+        { "path": "app/jobs/analyze.worker.ts", "purpose": "Fetch product via shop-scoped client, score, persist review, write snapshot to storage" },
+        { "path": "app/lib/storage/object-storage.ts", "purpose": "S3-compatible put/get behind a small interface; immutable keys" },
+        { "path": "app/worker.ts", "purpose": "Worker entry: npm run worker" },
+        { "path": "app/routes/app.scan.tsx", "purpose": "Action route: enqueue scan jobs" },
+        { "path": "tests/analyze-worker.test.ts", "purpose": "Worker with mocked shopify client + storage" }
+      ]
+    },
+    {
+      "name": "Slice 4: AI provider interface + suggestions",
+      "acceptance": "Suggest job produces proposals for weak listings; AI payload text-only (test); mock provider works without a key",
+      "files": [
+        { "path": "app/lib/ai/provider.ts", "purpose": "ListingAIProvider interface + env-selected factory" },
+        { "path": "app/lib/ai/prompt.ts", "purpose": "System prompt + zod schema validating model output" },
+        { "path": "app/lib/ai/anthropic.ts", "purpose": "Anthropic Messages API implementation (claude-sonnet-5-6 default)" },
+        { "path": "app/lib/ai/mock.ts", "purpose": "Deterministic mock provider for tests/dev" },
+        { "path": "app/jobs/suggest.worker.ts", "purpose": "Calls provider, stores ListingSuggestion rows (proposed); never writes to Shopify" },
+        { "path": "tests/ai-provider.test.ts", "purpose": "Text-only payload assertion, output validation, provider selection" }
+      ]
+    },
+    {
+      "name": "Slice 5: Review UI + approval gate",
+      "acceptance": "Merchant sees original vs suggestion per field; approve/reject updates only suggestion status; tests green",
+      "files": [
+        { "path": "app/routes/app.listings.$id.tsx", "purpose": "Review detail: issues, side-by-side diff, per-field approve/reject, request-suggestions button" },
+        { "path": "app/lib/approval.ts", "purpose": "Approval state transitions; explicit approver + timestamp recording" },
+        { "path": "tests/approval-gate.test.ts", "purpose": "Only proposed fields can transition; cross-shop rejection" }
+      ]
+    },
+    {
+      "name": "Slice 6: Apply worker (guarded write-back)",
+      "acceptance": "Apply writes only approved fields via productSet; refuses otherwise (test); originals retrievable after apply (test); audit rows written",
+      "files": [
+        { "path": "app/lib/graphql/mutations.ts", "purpose": "productSet for approved text fields; media alt-text mutation (verify current docs before writing)" },
+        { "path": "app/jobs/apply.worker.ts", "purpose": "Guard: approved-only; snapshot first; write; record audit + appliedAt" },
+        { "path": "app/lib/audit.ts", "purpose": "AuditEvent writer (shop-scoped)" },
+        { "path": "tests/apply-worker.test.ts", "purpose": "Refusal of unapproved, snapshot-before-write order, productSet payload shape, no media binary anywhere" }
+      ]
+    },
+    {
+      "name": "Slice 7: Secrets hygiene + uninstall cleanup + delivery",
+      "acceptance": "Grep test finds no secrets; logger redacts; uninstall webhook purges shop data; README complete",
+      "files": [
+        { "path": "app/lib/logger.ts", "purpose": "Redacting logger (env key names never logged)" },
+        { "path": "app/routes/webhooks.app.uninstalled.tsx", "purpose": "Template webhook + purge of shop rows and snapshots listing" },
+        { "path": "tests/secrets.test.ts", "purpose": "Repo grep for secret patterns; logger redaction test" },
+        { "path": "README.md", "purpose": "Updated with verified commands, architecture, boundaries" }
+      ]
+    }
+  ]
+}

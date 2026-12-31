@@ -1,0 +1,372 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+// Every model below carries `shop` and every query is filtered by it.
+// Nothing in this app ever reads or writes across shops.
+
+model Product {
+  id              String   @id // Shopify GID
+  shop            String
+  handle          String
+  title           String
+  status          String // ACTIVE | DRAFT | ARCHIVED
+  description     String?  @db.Text
+  productType     String?
+  vendor          String?
+  tags            String[]
+  seoTitle        String?
+  seoDescription  String?  @db.Text
+  score           Int      @default(0)
+  issues          Json     @default("[]") // [{id,dimension,severity,points,reason}]
+  dimensions      String[] @default([]) // issue dimension ids, for filtering
+  images          Json     @default("[]") // [{url,width,height,alt,bgLab|null}]
+  imageCount      Int      @default(0)
+  variantCount    Int      @default(0)
+  missingSkuCount Int      @default(0)
+  analyzed        Boolean  @default(false) // background analysis done
+  sourceUpdatedAt DateTime? // Shopify product.updatedAt at the last import/sync
+  updatedAt       DateTime @updatedAt
+  createdAt       DateTime @default(now())
+
+  @@unique([shop, id])
+  @@index([shop, score])
+  @@index([shop, status])
+  @@index([shop, handle])
+}
+
+model Variant {
+  id        String  @id // Shopify GID
+  shop      String
+  productId String
+  title     String?
+  sku       String?
+
+  @@unique([shop, id])
+  @@index([shop, productId])
+}
+
+model ImportRun {
+  id          String   @id @default(cuid())
+  shop        String
+  status     String // running | processing | enriching | completed | failed
+  bulkOpId    String?
+  url        String?  @db.Text // JSONL result URL while processing
+  errorCode   String?
+  objectCount Int      @default(0)
+  fileLine    Int      @default(0) // JSONL resume cursor
+  imported    Int      @default(0)
+  startedAt   DateTime @default(now())
+  finishedAt  DateTime?
+
+  @@index([shop, startedAt])
+}
+
+// ---------------------------------------------------------------- photo pipeline
+
+model BrandStyle {
+  id              String   @id @default(cuid())
+  shop            String
+  name            String
+  backgroundPrompt String   @db.Text // backdrop description for the image model
+  lightingPrompt  String   @db.Text // lighting description for the image model
+  marginPercent   Int      @default(12) // padding around the product, % of canvas
+  aspectRatio     String   @default("1:1") // output canvas aspect, W:H
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([shop, name])
+}
+
+model ImageAsset {
+  id        String   @id @default(cuid())
+  shop      String
+  hash      String // sha256 of original bytes
+  sourceUrl String?  @db.Text
+  width     Int
+  height    Int
+  objectKey String   @db.Text // stored original, never modified
+  createdAt DateTime @default(now())
+
+  @@unique([shop, hash])
+}
+
+// One pipeline run per (image, style): stage cursors make the run resumable;
+// stage workers skip work whose output keys already exist (idempotent).
+model ImageResult {
+  id            String   @id @default(cuid())
+  shop          String
+  imageAssetId  String
+  brandStyleId  String
+  status        String   @default("queued") // queued | running | stored | needs_review | failed | rejected | publishing | published | rolled_back
+  stage         String   @default("none") // furthest completed: none | ingest | segment | background | composite | verify | store
+  maskKey       String?  @db.Text
+  backgroundKey String?  @db.Text
+  compositeKey  String?  @db.Text
+  finalKey     String?  @db.Text
+  checks        Json     @default("[]")
+  costUsd       Float    @default(0)
+  retries       Int      @default(0)
+  error         String?  @db.Text
+  failedStage   String?
+  productId     String?
+  productTitle  String?
+  sourceUrl     String?  @db.Text
+  verdict       String? // pass | review | fail (from verification)
+  verdictReason String?  @db.Text
+  regenerations Int      @default(0) // free regenerations used
+  productUpdatedAtAtIngest DateTime? // product.updatedAt when this result was generated
+  staleDetectedAt          DateTime? // product changed in Shopify after import
+  approvedAt    DateTime?
+  rejectedAt    DateTime?
+  publishedAt   DateTime?
+  publishedMediaId String?
+  rolledBackAt  DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([shop, imageAssetId, brandStyleId])
+  @@index([shop, status])
+  @@index([shop, brandStyleId])
+}
+
+// Idempotent cost accounting: entryKey is unique per (job, stage, attempt result).
+model CostLedger {
+  id        String   @id @default(cuid())
+  shop      String
+  entryKey  String
+  stage     String
+  provider  String
+  costUsd   Float
+  meta      Json     @default("{}")
+  resultId  String?
+  jobId     String?
+  createdAt DateTime @default(now())
+
+  @@unique([entryKey])
+  @@index([shop, createdAt])
+}
+
+// Token bucket backing the per-shop rate limit (one row per shop).
+model ShopRateState {
+  shop        String   @id
+  windowStart DateTime
+  count       Int      @default(0)
+}
+
+// Per-shop accepted-image credits for the current monthly period. The plan's
+// monthly allowance is granted once per period (unique ledger entry per
+// shop:period), upgrades top up the difference once per (period, plan), and a
+// charge happens only when a generated image is approved and published.
+model ShopCredit {
+  shop               String   @id
+  balance            Int      @default(0)
+  period             String   @default("") // YYYY-MM the allowance was granted for
+  grantedThisPeriod  Int      @default(0) // allowance already granted for `period`
+  updatedAt          DateTime @updatedAt
+}
+
+// The shop's Shopify app subscription state (Billing API). The local row is
+// driven by the app_subscriptions/update webhook and reconciled with
+// billing.check on app load, so accept/decline/upgrade/downgrade/reinstall all
+// converge here. "free" is the implicit plan with no subscription row.
+model AppSubscription {
+  shop           String   @id
+  plan           String   @default("free") // free | starter | growth | pro
+  status         String   @default("none") // none | pending | active | declined | cancelled | expired | frozen
+  subscriptionId String? // Shopify AppSubscription GID
+  updatedAt      DateTime @updatedAt
+  createdAt      DateTime @default(now())
+}
+
+model CreditLedger {
+  id           String   @id @default(cuid())
+  shop         String
+  entryKey     String   @unique
+  delta        Int      // negative for an approval charge, positive for grant/refund
+  reason       String   // grant | approval | refund
+  resultId     String?
+  balanceAfter Int
+  createdAt    DateTime @default(now())
+
+  @@index([shop, createdAt])
+}
+
+// One row per publish attempt that reached Shopify. Rollback deletes only
+// `mediaId` (the media this app appended) — original media/variant links stay.
+model MediaPublication {
+  id                  String    @id @default(cuid())
+  shop                String
+  resultId            String
+  productId           String
+  mediaId             String?
+  status              String    @default("published") // published | rolled_back | failed
+  creditCharged       Boolean   @default(false)
+  sourceUrl           String?   @db.Text
+  prePublishSnapshot  Json      @default("{}") // media order + variant image links before publish
+  publishedMediaUrl   String?   @db.Text
+  error               String?   @db.Text
+  createdBy           String?
+  createdAt           DateTime  @default(now())
+  rolledBackAt        DateTime?
+
+  @@index([shop, resultId])
+  @@index([shop, productId])
+}
+
+// ---------------------------------------------------------------- bulk text fixes
+
+// One brand tone per shop, applied to every text-fix generation request.
+model BrandTone {
+  shop               String   @id
+  tone               String   @default("professional") // preset key
+  customInstructions String?  @db.Text
+  updatedAt          DateTime @updatedAt
+}
+
+// Monthly usage counter backing the per-plan text-fix cap (period = YYYY-MM UTC).
+model TextFixUsage {
+  id        String   @id @default(cuid())
+  shop      String
+  period    String
+  used      Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([shop, period])
+}
+
+// A merchant-selected bulk text-fix request from the product list.
+model TextFixBatch {
+  id           String    @id @default(cuid())
+  shop         String
+  brandTone    String // tone snapshot at creation
+  status       String    @default("generating") // generating | review | publishing | published | partially_published | failed | rolled_back | partially_rolled_back
+  createdBy    String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  rolledBackAt DateTime?
+  fixes        TextFix[]
+
+  @@index([shop, createdAt])
+}
+
+// One product's text fix inside a batch. Original values, SKUs and image
+// metadata are snapshotted in sourceSnapshot before anything is generated.
+model TextFix {
+  id                String                @id @default(cuid())
+  shop              String
+  batchId           String
+  productId         String
+  productTitle      String
+  handle            String
+  status            String                @default("queued") // queued | generating | needs_review | queued_publish | publishing | published | partially_published | failed | rolled_back | partially_rolled_back
+  failureStage      String? // generate | publish
+  error             String?               @db.Text
+  sourceUpdatedAt   DateTime?
+  sourceSnapshot    Json                  @default("{}")
+  quotaRefundedAt   DateTime?
+  publishEnqueuedAt DateTime?
+  publishedAt       DateTime?
+  rolledBackAt      DateTime?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  batch             TextFixBatch          @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  fields            TextFieldSuggestion[]
+
+  @@index([shop, batchId])
+  @@index([shop, productId])
+}
+
+// One field-level diff (original vs proposal/current) with merchant decision.
+model TextFieldSuggestion {
+  id                String   @id @default(cuid())
+  shop              String
+  textFixId         String
+  field             String // title | description | seoTitle | seoDescription | altText | productType | vendor | tags
+  mediaUrl          String?  @db.Text // only for altText fields
+  originalValue     Json
+  proposedValue     Json
+  currentValue      Json
+  flags             Json     @default("[]") // [{ code, term, message }]
+  flagsAcknowledged Boolean  @default(false)
+  status            String   @default("proposed") // unchanged | proposed | approved | rejected | published | rolled_back | rollback_conflict
+  error             String?  @db.Text
+  editedAt          DateTime?
+  decidedAt         DateTime?
+  publishedAt       DateTime?
+  rolledBackAt      DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  textFix           TextFix  @relation(fields: [textFixId], references: [id], onDelete: Cascade)
+
+  @@index([shop, textFixId])
+}
+
+// Privacy-safe analytics: one row per tracked event. Properties are strictly
+// limited to non-PII aggregates (counts, dimension names, status codes).
+// Product titles, handles, customer data and any free text are never stored.
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  shop      String
+  event     String   // install | audit | first_approval | first_publish | rollback | rejection | upgrade | cost
+  properties Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([shop, createdAt])
+  @@index([event, createdAt])
+}
+
+// Output cache: keyed by input hash + settings (model, style signature...).
+model CacheEntry {
+  id        String   @id @default(cuid())
+  shop      String
+  cacheKey  String
+  kind      String // mask | background | composite
+  objectKey String   @db.Text
+  meta      Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@unique([cacheKey])
+  @@index([shop, kind])
+}
+
+// Tracks first-install onboarding per shop. The merchant is guided through a
+// catalog audit and one free fixed listing before reaching the product list.
+model ShopOnboarding {
+  shop        String   @id
+  completed   Boolean  @default(false)
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+  updatedAt   DateTime @updatedAt
+}

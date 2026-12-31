@@ -1,0 +1,32 @@
+# Local development dependencies. No production credentials here.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: catalog_fixer
+      # Dev-only default; override for anything beyond a laptop.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-catalog_fixer_dev}
+      POSTGRES_DB: catalog_fixer
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U catalog_fixer -d catalog_fixer"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # S3-compatible object storage for local development. The app talks to any
+  # S3-compatible endpoint (AWS S3, Cloudflare R2, MinIO, s3mock) via env.
+  # Bucket "catalog-fixer" is created on startup; port 9090 avoids MinIO's 9000.
+  s3mock:
+    image: adobe/s3mock:latest
+    environment:
+      initialBuckets: catalog-fixer
+      root: /tmp/s3mock
+    ports:
+      - "9090:9090"
+
+volumes:
+  pgdata:
