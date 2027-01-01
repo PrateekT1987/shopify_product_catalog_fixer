@@ -29,6 +29,32 @@ describe("redact()", () => {
     expect(redact(input)).toEqual(input);
   });
 
+  it("redacts raw webhook payloads and customer PII keys at any depth", () => {
+    const out = redact({
+      topic: "customers/data_request",
+      shop: "acme.myshopify.com",
+      payload: { customer: { email: "buyer@example.com" }, orders_requested: [1] },
+      customerId: "123",
+      customerDataStored: false,
+      nested: { email: "a@b.com", phone: "555", firstName: "Ada", safe: "ok" },
+      rawBody: "{\"email\":\"x@y.com\"}",
+    }) as Record<string, unknown>;
+    expect(out.topic).toBe("customers/data_request");
+    expect(out.shop).toBe("acme.myshopify.com");
+    expect(out.payload).toBe("[REDACTED]");
+    expect(out.customerId).toBe("[REDACTED]");
+    expect(out.customerDataStored).toBe("[REDACTED]");
+    expect(out.rawBody).toBe("[REDACTED]");
+    expect(out.nested).toEqual({ email: "[REDACTED]", phone: "[REDACTED]", firstName: "[REDACTED]", safe: "ok" });
+  });
+
+  it("scrubs email addresses from strings (defense in depth for PII)", () => {
+    const out = redact({ msg: "failed for buyer@example.com shpat_1234567890" }) as { msg: string };
+    expect(out.msg).not.toContain("buyer@example.com");
+    expect(out.msg).not.toContain("shpat_");
+    expect(out.msg).toContain("[REDACTED]");
+  });
+
   it("handles arrays, null and primitives", () => {
     expect(redact([1, "two", null])).toEqual([1, "two", null]);
     expect(redact(null)).toBe(null);

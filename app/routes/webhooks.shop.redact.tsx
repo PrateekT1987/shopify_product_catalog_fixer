@@ -1,23 +1,29 @@
 import type { ActionFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
-import db from "../db.server";
-import { logger } from "../lib/logger";
+import { handleWebhookDelivery } from "../lib/webhook-idempotency.server";
+import { purgeShopData } from "../lib/shop-cleanup";
 
 /**
  * Mandatory compliance webhook (public apps).
  * https://shopify.dev/docs/apps/build/privacy-law-compliance
  *
  * Erase every trace of this shop from our database. All cleanup stays scoped
- * to this shop only. (When the catalog tables land in later slices, their
- * shop-scoped deletes are added here.)
+ * to this shop only: every shop-scoped table (catalog, images, text fixes,
+ * credits, subscriptions, analytics, sessions, delivery log, ...) is purged
+ * in one transaction. Logging is limited to topic, shop and delivery ID.
  */
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { shop, topic } = await authenticate.webhook(request);
+  const { shop, topic, payload, webhookId } = await authenticate.webhook(request);
+  const deliveryId = request.headers.get("X-Shopify-Webhook-Id") ?? webhookId ?? null;
 
-  logger.info("webhook received", { topic, shop });
-
-  const sessions = await db.session.deleteMany({ where: { shop } });
-
-  logger.info("shop data redacted", { topic, shop, deletedSessions: sessions.count });
+  await handleWebhookDelivery({
+    deliveryId,
+    topic,
+    shop,
+    payload,
+    run: async () => {
+      await purgeShopData(shop);
+    },
+  });
   return new Response();
 };

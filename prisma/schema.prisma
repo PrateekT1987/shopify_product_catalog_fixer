@@ -370,3 +370,23 @@ model ShopOnboarding {
   completedAt DateTime?
   updatedAt   DateTime @updatedAt
 }
+
+// Explicit webhook idempotency: one row per X-Shopify-Webhook-Id. A delivery
+// is processed once; duplicate deliveries are acknowledged with 200 and
+// skipped. Failed deliveries can be retried by Shopify, and stale processing
+// locks can be reclaimed. Rows are purged with all other shop data on
+// app/uninstalled and shop/redact.
+model WebhookDelivery {
+  id          String    @id @default(cuid())
+  webhookId   String    @unique
+  topic       String
+  shop        String
+  status      String    @default("processing") // processing | processed | failed
+  attempts    Int       @default(1)
+  receivedAt  DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  processedAt DateTime?
+
+  @@index([shop, receivedAt])
+  @@index([topic, receivedAt])
+}

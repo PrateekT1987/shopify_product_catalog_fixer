@@ -61,17 +61,27 @@ export function billingIsTestMode(env: NodeJS.ProcessEnv = process.env): boolean
  * app loaders (cheap: one billing.check) so reinstalls and missed webhooks
  * cannot leave a stale paid plan active.
  */
-export async function reconcileSubscription(billing: BillingLike, shop: string, db: Db = dbDefault): Promise<SubscriptionRow> {
-  let remote: { hasActivePayment: boolean; appSubscriptions: Array<{ id: string; name: string; status: string }> };
-  try {
-    remote = await billing.check({ isTest: billingIsTestMode() });
-  } catch (error) {
-    logger.warn("billing check failed; keeping local subscription state", {
-      shop,
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return getSubscription(shop, db);
-  }
+export interface RemoteAppSubscription {
+  id: string;
+  name: string;
+  status: string;
+}
+
+export interface RemoteBillingState {
+  appSubscriptions: RemoteAppSubscription[];
+}
+
+/**
+ * Apply Shopify's source-of-truth subscription state (from `billing.check` or
+ * a direct Admin GraphQL `currentAppInstallation.activeSubscriptions` query)
+ * to the local row. Shared by the settings-page reconciliation and the
+ * scheduled worker so both paths converge identically.
+ */
+export async function applyRemoteBillingState(
+  shop: string,
+  remote: RemoteBillingState,
+  db: Db = dbDefault,
+): Promise<SubscriptionRow> {
   const active = remote.appSubscriptions.find((s) => normalizeStatus(s.status) === "active" && isPaidPlanKey(s.name));
   if (active) {
     return applySubscriptionState(
@@ -88,6 +98,20 @@ export async function reconcileSubscription(billing: BillingLike, shop: string, 
     return applySubscriptionState(shop, { status: "cancelled" }, db);
   }
   return current;
+}
+
+export async function reconcileSubscription(billing: BillingLike, shop: string, db: Db = dbDefault): Promise<SubscriptionRow> {
+  let remote: { hasActivePayment: boolean; appSubscriptions: Array<{ id: string; name: string; status: string }> };
+  try {
+    remote = await billing.check({ isTest: billingIsTestMode() });
+  } catch (error) {
+    logger.warn("billing check failed; keeping local subscription state", {
+      shop,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return getSubscription(shop, db);
+  }
+  return applyRemoteBillingState(shop, remote, db);
 }
 
 // ------------------------------------------------------------------ accept/upgrade

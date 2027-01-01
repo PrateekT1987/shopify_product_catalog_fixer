@@ -6,6 +6,7 @@
  * timestamp-based), never an overwrite.
  */
 import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
+import { assertSecureStorageEndpoint } from "./infra-security";
 
 export interface ObjectStore {
   put(key: string, bytes: Buffer | Uint8Array, contentType: string): Promise<void>;
@@ -18,6 +19,8 @@ class S3ObjectStore implements ObjectStore {
   private bucket: string;
 
   constructor(env: NodeJS.ProcessEnv) {
+    // Fail closed in production if a custom object-storage endpoint is not HTTPS.
+    assertSecureStorageEndpoint(env.STORAGE_ENDPOINT);
     this.bucket = env.STORAGE_BUCKET ?? "";
     if (!this.bucket) throw new Error("STORAGE_BUCKET is required for the s3 storage driver");
     this.client = new S3Client({

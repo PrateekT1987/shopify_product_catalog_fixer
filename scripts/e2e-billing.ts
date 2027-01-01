@@ -141,7 +141,8 @@ async function main(): Promise<void> {
   assertEqual(cancelled.status, "cancelled", "subscription marked cancelled");
   assertEqual(await effectivePlan(A, db), "free", "effective plan is free after cancel");
   assertEqual(await getCreditBalance(A, db), 400, "remaining credits are not clawed back mid-period");
-  const nextMonth = new Date(Date.UTC(2027, 0, 15));
+  const now = new Date();
+  const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 15, 12));
   const rolled = await ensureCredits(A, db, nextMonth);
   assertEqual(rolled.balance, 10, "next period grants the current (free) plan's 10");
   const adjusted = await db.creditLedger.findMany({ where: { shop: A, reason: "adjustment" } });

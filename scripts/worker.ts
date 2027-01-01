@@ -9,12 +9,23 @@ import "./env";
 import { logger } from "../app/lib/logger";
 import { getBoss, resumeIncomplete, startWorkers, stopBoss } from "../app/lib/photo/queue";
 import { createTextQueues, startTextWorkers } from "../app/lib/text-fix/queue";
+import {
+  BILLING_RECONCILE_QUEUE,
+  handleBillingReconcileJob,
+  registerBillingReconcileSchedule,
+} from "../app/lib/billing/reconcile";
 
 async function main() {
   const boss = await getBoss();
   await startWorkers(boss);
   await createTextQueues(boss);
   await startTextWorkers(boss);
+  // Periodic billing reconciliation: webhooks are deduplicated, but the
+  // scheduled job + settings-page billing.check are the source-of-truth paths.
+  await registerBillingReconcileSchedule(boss);
+  await boss.work(BILLING_RECONCILE_QUEUE, { batchSize: 1, pollingIntervalSeconds: 5 }, async () => {
+    await handleBillingReconcileJob();
+  });
   let requeued = 0;
   if (process.env.PIPELINE_RESUME_ON_START !== "false") {
     const resumed = await resumeIncomplete(boss);
@@ -23,7 +34,7 @@ async function main() {
   logger.info("worker ready", {
     queues: [
       "ingest", "segment", "background", "composite", "verify", "store",
-      "text_generate", "text_publish",
+      "text_generate", "text_publish", "billing_reconcile",
     ],
     resumed: requeued,
     segmentModel: process.env.SEGMENT_MODEL || "u2net",

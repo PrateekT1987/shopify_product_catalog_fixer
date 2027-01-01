@@ -1,4 +1,12 @@
 # Local development dependencies. No production credentials here.
+#
+# Development only: both ports bind to 127.0.0.1 so Postgres and object storage
+# are never exposed on external interfaces. Production deployments must use
+# private networking (VPC/private subnet or private service endpoint), TLS on
+# both Postgres (sslmode=require|verify-ca|verify-full) and object storage
+# (HTTPS endpoint), and least-privilege credentials. The app fails closed at
+# startup in NODE_ENV=production when DATABASE_URL or STORAGE_ENDPOINT is not
+# TLS-protected outside loopback (app/lib/infra-security.ts).
 services:
   postgres:
     image: postgres:16-alpine
@@ -8,7 +16,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-catalog_fixer_dev}
       POSTGRES_DB: catalog_fixer
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -26,7 +34,7 @@ services:
       initialBuckets: catalog-fixer
       root: /tmp/s3mock
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
 
 volumes:
   pgdata:

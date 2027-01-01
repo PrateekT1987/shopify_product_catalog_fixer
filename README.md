@@ -65,6 +65,13 @@ state is tracked per shop in `ShopOnboarding`; a reinstall restarts onboarding.
 
 - First dashboard load starts a read-only **GraphQL bulk operation** importing
   all products, variants and media. The dashboard polls until it completes.
+- Every Admin GraphQL call goes through `app/lib/import/graphql.ts` `gql()`,
+  which is cost-aware: it reads `extensions.cost.throttleStatus` from each
+  response (no fixed/hard-coded rate limit), waits before the next call when
+  the live bucket cannot cover its cost, and retries THROTTLED errors and HTTP
+  429s with exponential backoff + jitter while honouring `Retry-After`. Bulk
+  reads use `bulkOperationRunQuery`; merchant-approved writes are issued
+  individually after approval and re-read for verification.
 - The JSONL result is parsed (parent/child lines with `__parentId`), scored,
   and upserted into Postgres. Catalog products that vanished are pruned.
 - After the text score lands, image **background analysis** runs progressively
@@ -237,7 +244,7 @@ result. Nothing is written to Shopify without an explicit merchant action.
 
     docker compose up -d          # Postgres + s3mock, bucket "catalog-fixer"
     npm run storage:init          # ensure bucket (also done by the e2e script)
-    npm run worker                # registers all eight queue workers
+    npm run worker                # registers all pipeline/text/billing queue workers
 
 For dev without model weights, set `SEGMENT_MODEL=heuristic` (border-colour
 flood fill, works on plain backdrops). `IMAGE_PROVIDER=mock` (default) draws a
@@ -347,10 +354,15 @@ recommended path for this template):
 - **Downgrade** — cancelling calls `billing.cancel` (prorated). No credits are
   clawed back mid-month; the next calendar month grants the lower plan's
   allowance.
-- **Reinstall** — the `app/uninstalled` webhook marks the subscription
-  cancelled; the shop starts on Free and can subscribe again. Every app load
-  also reconciles with `billing.check`, so a missed webhook cannot leave a
-  stale paid plan active.
+- **Reinstall** — the `app/uninstalled` webhook purges the shop's data
+  (including subscription state); the shop starts on Free and can subscribe
+  again. Every settings load reconciles with `billing.check`, and a scheduled
+  worker job (`billing_reconcile`, daily at 03:17 UTC via pg-boss) re-reads
+  Shopify's authoritative `currentAppInstallation.activeSubscriptions` with the
+  shop's offline Admin token for every shop. Webhooks are deduplicated by
+  `X-Shopify-Webhook-Id` and are never relied on as the sole source of truth;
+  the Partner API / Shopify's active-subscription query remains the source of
+  truth (`app/lib/billing/reconcile.ts`).
 - **Test mode** — `BILLING_TEST_MODE` (default `true`) keeps all charges in
   Shopify test mode for dev and demo stores. Set it to `false` for production.
 - **Plan state** — `AppSubscription` (local mirror) + `ShopCredit` (monthly
@@ -436,37 +448,107 @@ Offline (per-shop) access tokens with **expiring offline tokens** enabled
 current recommendation. Sessions are stored in Postgres via Prisma
 (`@shopify/shopify-app-session-storage-prisma`).
 
-## Shop isolation
+- **Admin session-token claim validation** — beyond the library's signature
+  and expiry checks, the `authenticate.admin` wrapper in `shopify.server.ts`
+  explicitly verifies `aud === SHOPIFY_API_KEY`, `dest` is an HTTPS hostname
+  matching the requesting shop (or `SHOP_CUSTOM_DOMAIN`), and `iss` is that
+  shop's `/admin` origin (`app/lib/session-token.ts`). The loaded session must
+  also belong to the same shop.
+- **Offline token refresh in workers** — background workers resolve Admin
+  clients through `getOfflineAdmin(shop)` (or `unauthenticated.admin(shop)`),
+  which invokes the library's `ensureValidOfflineSession`; with
+  `expiringOfflineAccessTokens: true` it refreshes an expiring/expired offline
+  token via its refresh token and persists it before use. `app/lib/offline-session.ts`
+  then asserts the returned session matches the requested shop and is not
+  expired. Public apps use authorization-code/token-exchange with refresh
+  tokens; the client-credentials grant is not used and not appropriate for
+  public apps.
+
+## Shop isolation and deletion
 
 - Sessions are per shop; every embedded request is authenticated via
-  `authenticate.admin(request)` before any data access.
-- All webhook cleanup is scoped by the shop in the payload
-  (`deleteMany({ where: { shop } })`), never a global delete.
-- App-owned tables (later slices) always carry a `shop` column and every query
-  is filtered by it.
+  `authenticate.admin(request)` (with the claim checks above) before any data
+  access.
+- Every app-owned table carries a `shop` column and every query is filtered by
+  it. Shop cleanup deletes only rows matching the webhook's shop in a single
+  transaction (`app/lib/shop-cleanup.ts`), covering all 22 shop-scoped tables:
+  sessions, products/variants/imports, brand styles/tones, image assets and
+  results, text-fix batches/fixes/suggestions/usage, cost/credit ledgers,
+  subscriptions, rate-limit state, cache, analytics, onboarding, and webhook
+  delivery records. A retry after a partial failure starts over safely.
+- `app/uninstalled` and `shop/redact` both call the full purge; no data is
+  retained after either webhook succeeds.
 
 ## Webhooks
 
 | Route | Topic | Purpose |
 |---|---|---|
-| `/webhooks/app/uninstalled` | `app/uninstalled` | Deletes this shop's sessions (idempotent). |
-| `/webhooks/app/scopes_update` | `app/scopes_update` | Logs scope changes (template-provided). |
+| `/webhooks/app/uninstalled` | `app/uninstalled` | Purges all app-owned data for this shop (idempotent). |
+| `/webhooks/app/scopes_update` | `app/scopes_update` | Updates the stored session scope string. |
+| `/webhooks/app/subscriptions/update` | `app_subscriptions/update` | Accept/decline/cancel/expire; deduplicated, reconciled by `billing_reconcile`. |
 | `/webhooks/products/create` | `products/create` | Fetch + rescore the new product (shop-scoped). |
 | `/webhooks/products/update` | `products/update` | Fetch + rescore the updated product (shop-scoped). |
 | `/webhooks/products/delete` | `products/delete` | Remove the product row and variants. |
-| `/webhooks/customers/data_request` | compliance | We store no customer data; acknowledges and logs. |
-| `/webhooks/customers/redact` | compliance | We store no customer data; acknowledges and logs. |
-| `/webhooks/shop/redact` | compliance | Erases every trace of the shop (sessions now; catalog rows as they land). |
+| `/webhooks/customers/data_request` | compliance | We store no customer data; acknowledges, logs only topic/shop/delivery ID. |
+| `/webhooks/customers/redact` | compliance | We store no customer data; acknowledges, logs only topic/shop/delivery ID. |
+| `/webhooks/shop/redact` | compliance | Purges every row owned by the shop across all tables. |
+
+Every handler uses `handleWebhookDelivery` (`app/lib/webhook-idempotency.ts`):
+Shopify's `X-Shopify-Webhook-Id` is persisted in `WebhookDelivery` (unique key)
+before processing, so duplicate deliveries are acknowledged with 200 and
+skipped; failed handlers mark the row `failed` so Shopify's retry can run
+again; stale `processing` locks are reclaimed after 10 minutes. Webhook
+payloads are never logged (see `app/lib/logger.ts`), and compliance handlers
+log only topic, shop and delivery ID.
 
 The three compliance topics are mandatory for public apps and are declared in
 `shopify.app.toml` with `compliance_topics`.
 
 ## Error logging
 
-`app/lib/logger.ts` — JSON-line logger. Two mandatory redaction layers: keys
-that look like credentials become `[REDACTED]`, and Shopify token patterns
-(`shpat_...`) are scrubbed from strings wherever they appear. Set `LOG_LEVEL`
-(debug|info|warn|error). Unit-tested in `app/lib/logger.test.ts`.
+`app/lib/logger.ts` — JSON-line logger. Mandatory redaction layers: keys that
+look like credentials become `[REDACTED]`; keys that look like raw webhook
+payloads or customer PII (`payload`, `rawBody`, `customer*`, `email`, `phone`,
+`address`, names, ...) are redacted wholesale; and Shopify token patterns
+(`shpat_...`) are scrubbed from strings wherever they appear. Webhook handlers
+never log payloads; compliance handlers log only topic, shop and delivery ID.
+Set `LOG_LEVEL` (debug|info|warn|error). Unit-tested in
+`app/lib/logger.test.ts`.
+
+## Network access and Shopify IP allowlist
+
+- **App network declarations** — `shopify.app.toml` declares
+  `[network_access]` `allowed_sources` for every outbound HTTPS origin the app
+  uses (Shopify Admin/CDN/staged uploads/bulk results, Anthropic, OpenAI, and
+  jsDelivr for first-use OCR language data). If you configure a custom
+  `STORAGE_ENDPOINT` on a host not covered there, add its origin before
+  deploying. `allowed_navigation_hosts` is explicitly `[]` because the app
+  only navigates inside the embedded Shopify admin. The runtime outbound
+  allowlist (`app/lib/outbound-allowlist.ts`) independently blocks unexpected
+  hosts.
+- **Partner Dashboard IP allowlist (manual, App Store blocker)** — in the
+  Partner Dashboard, open your app -> **Settings / Configuration -> Allowed IP
+  addresses** (label depends on dashboard version) and add the static
+  production egress IPs of your app servers (load balancer / NAT gateway).
+  Keep development tunnel IPs out of the production list. This cannot be set
+  from this repository; complete it before submission (deadline: Nov 20,
+  2026). If your inbound firewall/WAF restricts traffic, also allow Shopify's
+  published webhook source IP ranges.
+
+## Production privacy and TLS
+
+- **Postgres** — private network only (VPC/private subnet or private service
+  endpoint), encryption in transit required (`DATABASE_URL` must use
+  `sslmode=require`, `verify-ca` or `verify-full` outside loopback in
+  production), least-privilege app role, encrypted backups. Startup fails
+  closed on unsafe production URLs (`app/lib/infra-security.ts`, wired in
+  `app/db.server.ts`).
+- **Object storage** — private bucket (all public access blocked), HTTPS-only
+  endpoint, credentials scoped to only the app's bucket/prefixes, server-side
+  encryption enabled. Startup fails closed when a production
+  `STORAGE_ENDPOINT` is not HTTPS outside loopback (`app/lib/storage.ts`).
+- **Local development** — `docker-compose.yml` binds Postgres and s3mock to
+  `127.0.0.1` only. Never reuse the dev credentials in production.
 
 ## Repo layout
 

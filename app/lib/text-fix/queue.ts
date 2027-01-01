@@ -131,7 +131,7 @@ export async function startTextWorkers(boss: PgBoss, deps?: TextFixDeps): Promis
 /** Build runtime deps: a real admin client for the job's shop unless injected. */
 async function resolveDeps(deps: TextFixDeps | undefined, shop: string): Promise<TextFixDeps> {
   if (deps?.admin) return deps;
-  const { unauthenticated } = await import("../../shopify.server");
-  const { admin } = await unauthenticated.admin(shop);
+  const { getOfflineAdmin } = await import("../../shopify.server");
+  const { admin } = await getOfflineAdmin(shop);
   return { ...(deps ?? {}), admin };
 }

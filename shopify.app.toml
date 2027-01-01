@@ -56,3 +56,27 @@ api_version = "2026-10"
   [[webhooks.subscriptions]]
   uri = "/webhooks/shop/redact"
   compliance_topics = ["shop/redact"]
+
+# Outbound network access declared for App Store review / network policy.
+# Every external HTTPS origin the app can contact is listed explicitly:
+#  - AI providers (listing text: Anthropic; generated backgrounds: OpenAI)
+#  - Shopify Admin API, CDN thumbnails, staged uploads and bulk result files
+#  - OCR language data downloaded by tesseract.js on first use (jsDelivr)
+# Object storage is configured per deployment (STORAGE_ENDPOINT); production
+# deployments must use an HTTPS endpoint, and if it is not under one of the
+# hosts below it must be added here before deploy.
+[network_access]
+allowed_sources = [
+  "https://api.anthropic.com",
+  "https://api.openai.com",
+  "https://cdn.shopify.com",
+  "https://*.myshopify.com",
+  "https://*.shopify.com",
+  "https://shopify-staged-uploads.s3.amazonaws.com",
+  "https://*.s3.amazonaws.com",
+  "https://storage.googleapis.com",
+  "https://cdn.jsdelivr.net",
+]
+# The app only navigates inside the embedded Shopify admin (billing
+# confirmation and OAuth are hosted by Shopify); no external navigation hosts.
+allowed_navigation_hosts = []

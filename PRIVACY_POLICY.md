@@ -30,7 +30,7 @@ We do not use your data to train AI models, and we do not share your data with t
 
 ## Data storage
 
-Data is stored in a Postgres database associated with your shop domain. Generated images and masks are stored in an S3-compatible object storage bucket under shop-namespaced keys. All data is scoped to your shop; the app never reads or writes across shops.
+Data is stored in a Postgres database associated with your shop domain. Generated images and masks are stored in a private S3-compatible object storage bucket under shop-namespaced keys. All data is scoped to your shop; the app never reads or writes across shops. Production database and object-storage connections use TLS, and both services are kept on private networks with access restricted to the app's servers (least-privilege credentials, no public bucket access).
 
 ## Data sharing
 
@@ -42,18 +42,22 @@ We do not sell, rent, or share your data with any third party, except:
 
 Your data is retained while the app is installed on your store. When you uninstall the app:
 
-- The `app/uninstalled` webhook deletes your shop's session and access token
-- Your shop's subscription is marked cancelled
-- You may request deletion of all remaining data by contacting support
+- The `app/uninstalled` webhook purges all app-owned data for your shop in one transaction: sessions and access/refresh tokens, catalog products and variants, import runs, brand styles and tones, image assets/results and generated previews records, text-fix batches/fixes/suggestions, usage and credit ledgers, subscription state, rate-limit state, analytics events, cache entries, onboarding state, and webhook delivery records
+- Your shop's subscription state is removed
+- The `shop/redact` compliance webhook repeats the same full, shop-scoped deletion after uninstall as required by Shopify
+- Data in backups expires according to our backup retention schedule; backups are not used for any other purpose
+
+If you have no active install, you may still request deletion of all remaining data by contacting support. Compliance webhook logs contain only the topic, shop domain and Shopify webhook delivery ID — never customer data or payloads.
 
 You may also export or delete your data at any time by contacting support. We respond to data requests within 30 days.
 
 ## Data security
 
-- All API calls to Shopify are authenticated via OAuth and use expiring offline access tokens
-- Access tokens are stored encrypted in the app's database
-- All app-to-Shopify and app-to-storage communication uses HTTPS
-- Secrets (API keys, access tokens) are never stored in code or logs; the app's logger redacts credential-like values
+- All API calls to Shopify are authenticated via OAuth and use expiring offline access tokens that are refreshed by background workers
+- Admin session tokens are validated at the app boundary: signature, audience (`aud` must equal the app's API key), destination hostname (`dest` must match the requesting shop) and issuer are all checked
+- Access tokens are stored in the app's database; production databases are private, accessed over TLS with least-privilege credentials, and secrets are supplied via environment variables
+- All app-to-Shopify, app-to-AI-provider and app-to-storage communication uses HTTPS; webhook payloads are HMAC-verified and processed at most once per Shopify delivery ID
+- Secrets (API keys, access tokens) are never stored in code or logs; the app's logger redacts credential-like values and also removes payload and customer PII fields
 - Every database query and API call is scoped to your shop
 
 ## Cookies and tracking
